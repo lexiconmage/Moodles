@@ -431,6 +431,27 @@ public class IPCProcessor : IDisposable
             }
         }
     }
+    [EzIPC]
+    private void ApplyStatusTuples(MoodlesStatusInfo status, bool asLocked) => ApplyStatusTuplesInternal([status], asLocked);
+
+    [EzIPC]
+    private void ApplyStatusTuples(List<MoodlesStatusInfo> statuses, bool asLocked) => ApplyStatusTuplesInternal(statuses, asLocked);
+
+    private unsafe void ApplyStatusTuplesInternal(List<MoodlesStatusInfo> tuples, bool asLocked)
+    {
+        if (!CharaWatcher.LocalPlayerRendered) return;
+
+        PluginLog.LogDebug($"Applying statuses: ({string.Join(",", tuples.Select(s => s.Title))})");
+        var sm = LocalPlayer.Character->MyStatusManager();
+        if (asLocked)
+        {
+            foreach (var status in tuples) sm.AddOrUpdateLocked(MyStatus.FromTuple(status).PrepareToApply());
+        }
+        else
+        {
+            foreach (var status in tuples) sm.AddOrUpdate(MyStatus.FromTuple(status).PrepareToApply(), UpdateSource.StatusTuple);
+        }
+    }
 
     void IDisposable.Dispose() => throw new NotImplementedException();
     #endregion MoodlesUpdateManager
